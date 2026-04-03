@@ -1,7 +1,7 @@
 import { createOrder, getOrdersByUser, getAllOrders } from "./order.service.js";
 import { addClient, removeClient } from "../../utils/sse.js";
-import { sendEventToAll } from "../../utils/sse.js";
 import { redisClient } from "../../config/redis.js";
+import { getChannel } from "../../config/rabbitmq.js";
 
 export const createOrderController = async (req, res) => {
   try {
@@ -10,11 +10,11 @@ export const createOrderController = async (req, res) => {
 
     const order = await createOrder({ userId, items });
 
-    // Publish to Redis channel
-    await redisClient.publish(
-      "orders",
-      JSON.stringify({ type: "NEW_ORDER", data: order })
-    );
+    // Publish to RabbitMQ
+    const channel = getChannel();
+    const exchange = "orders_exchange";
+    await channel.assertExchange(exchange, "fanout", { durable: true });
+    channel.publish(exchange, "", Buffer.from(JSON.stringify({ type: "NEW_ORDER", data: order })));
 
     res.status(201).json(order);
   } catch (err) {
