@@ -1,5 +1,6 @@
 import express from "express";
 import { createOrderController, getOrdersController } from "./order.controller.js";
+import { streamOrders } from "./order.controller.js";
 
 /**
  * @swagger
@@ -68,5 +69,24 @@ const router = express.Router();
 
 router.post("/", createOrderController);
 router.get("/", getOrdersController);
+
+/**
+ * @swagger
+ * /api/orders/stream:
+ *   get:
+ *     summary: Stream real-time order updates
+ *     tags: [Orders]
+ *     responses:
+ *       200:
+ *         description: SSE stream established
+ */
+router.get("/stream", streamOrders);
+/**
+ * const eventSource = new EventSource("http://localhost:5000/api/orders/stream");
+
+eventSource.onmessage = (event) => {
+  console.log("New Event:", JSON.parse(event.data));
+};
+ */
 
 export default router;

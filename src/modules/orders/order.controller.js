@@ -1,11 +1,20 @@
 import { createOrder, getOrdersByUser, getAllOrders } from "./order.service.js";
+import { addClient, removeClient } from "../../utils/sse.js";
+import { sendEventToAll } from "../../utils/sse.js";
 
 export const createOrderController = async (req, res) => {
   try {
-    const userId = req.body.userId; // later replace with auth middleware
+    const userId = req.body.userId;
     const items = req.body.items;
 
     const order = await createOrder({ userId, items });
+
+    //! Send real-time update
+    sendEventToAll({
+      type: "NEW_ORDER",
+      data: order,
+    });
+
     res.status(201).json(order);
   } catch (err) {
     res.status(400).json({ message: err.message });
@@ -27,4 +36,18 @@ export const getOrdersController = async (req, res) => {
   } catch (err) {
     res.status(400).json({ message: err.message });
   }
+};
+
+export const streamOrders = (req, res) => {
+  res.setHeader("Content-Type", "text/event-stream");
+  res.setHeader("Cache-Control", "no-cache");
+  res.setHeader("Connection", "keep-alive");
+
+  res.flushHeaders();
+
+  addClient(res);
+
+  req.on("close", () => {
+    removeClient(res);
+  });
 };
