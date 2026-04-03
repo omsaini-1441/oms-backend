@@ -1,6 +1,7 @@
 import { createOrder, getOrdersByUser, getAllOrders } from "./order.service.js";
 import { addClient, removeClient } from "../../utils/sse.js";
 import { sendEventToAll } from "../../utils/sse.js";
+import { redisClient } from "../../config/redis.js";
 
 export const createOrderController = async (req, res) => {
   try {
@@ -9,11 +10,11 @@ export const createOrderController = async (req, res) => {
 
     const order = await createOrder({ userId, items });
 
-    //! Send real-time update
-    sendEventToAll({
-      type: "NEW_ORDER",
-      data: order,
-    });
+    // Publish to Redis channel
+    await redisClient.publish(
+      "orders",
+      JSON.stringify({ type: "NEW_ORDER", data: order })
+    );
 
     res.status(201).json(order);
   } catch (err) {
