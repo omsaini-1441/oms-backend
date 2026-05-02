@@ -1,5 +1,11 @@
 import express from "express";
-import { createOrderController, getOrdersController } from "./order.controller.js";
+import {
+  createOrderController,
+  getOrdersController,
+  updateOrderController,
+  deleteOrderController,
+} from "./order.controller.js";
+import { protect, admin } from "../../middleware/authMiddleware.js";
 
 /**
  * @swagger
@@ -14,6 +20,8 @@ import { createOrderController, getOrdersController } from "./order.controller.j
  *   post:
  *     summary: Create a new order
  *     tags: [Orders]
+ *     security:
+ *       - bearerAuth: []
  *     requestBody:
  *       required: true
  *       content:
@@ -21,12 +29,8 @@ import { createOrderController, getOrdersController } from "./order.controller.j
  *           schema:
  *             type: object
  *             required:
- *               - userId
  *               - items
  *             properties:
- *               userId:
- *                 type: string
- *                 example: 63f8d8f0c8c8b5a5b7f1a2e3
  *               items:
  *                 type: array
  *                 items:
@@ -50,23 +54,91 @@ import { createOrderController, getOrdersController } from "./order.controller.j
  * @swagger
  * /api/orders:
  *   get:
- *     summary: Get all orders or orders by user
+ *     summary: Get orders (admin can filter by user, pagination supported)
  *     tags: [Orders]
+ *     security:
+ *       - bearerAuth: []
  *     parameters:
  *       - in: query
  *         name: userId
  *         schema:
  *           type: string
  *         required: false
- *         description: Filter orders by user ID
+ *         description: Filter orders by user ID (admin only)
+ *       - in: query
+ *         name: page
+ *         schema:
+ *           type: integer
+ *         required: false
+ *         description: Page number for pagination
+ *       - in: query
+ *         name: limit
+ *         schema:
+ *           type: integer
+ *         required: false
+ *         description: Items per page
  *     responses:
  *       200:
  *         description: List of orders
  */
 
+/**
+ * @swagger
+ * /api/orders/{id}:
+ *   patch:
+ *     summary: Update order status
+ *     tags: [Orders]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         schema:
+ *           type: string
+ *         required: true
+ *         description: Order ID
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - status
+ *             properties:
+ *               status:
+ *                 type: string
+ *                 enum: [pending, processed, shipped, delivered, cancelled]
+ *     responses:
+ *       200:
+ *         description: Order updated
+ */
+
+/**
+ * @swagger
+ * /api/orders/{id}:
+ *   delete:
+ *     summary: Delete an order (admin only)
+ *     tags: [Orders]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         schema:
+ *           type: string
+ *         required: true
+ *         description: Order ID
+ *     responses:
+ *       204:
+ *         description: Order deleted
+ */
+
 const router = express.Router();
 
-router.post("/", createOrderController);
-router.get("/", getOrdersController);
+router.post("/", protect, createOrderController);
+router.get("/", protect, getOrdersController);
+router.patch("/:id", protect, updateOrderController);
+router.delete("/:id", protect, admin, deleteOrderController);
 
 export default router;

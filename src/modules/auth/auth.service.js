@@ -10,10 +10,12 @@ export const registerUser = async ({ name, email, password }) => {
 
   const hashedPassword = await bcrypt.hash(password, 10);
 
+  // Set default role to 'user'
   const user = await User.create({
     name,
     email,
     password: hashedPassword,
+    role: "user",
   });
 
   const token = generateToken(user._id);
